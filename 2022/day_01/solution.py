@@ -35,11 +35,15 @@ class Solution(StrSplitSolution):
     # def part_2(self) -> int:
     #     pass
 
-    @answer((71502, 0))
+    @answer((71502, 208191))
     def solve(self) -> tuple[int, int]:
         allElves = [ElfCals(elf) for elf in chunkIt(self.input)]
 
-        part_1 = max(x.totalCals for x in allElves)
-        print(part_1)
+        sorted_cals = sorted([x.totalCals for x in allElves], reverse=True)
+        part_1 = sorted_cals[0]
 
-        return (part_1, 0)
+        part_2 = 0
+        for item in sorted_cals[:3]:
+            part_2 += item
+
+        return (part_1, part_2)
