@@ -14,6 +14,15 @@ class Password:
     def isValid(self):
         return self.min <= self.password.count(self.char) <= self.max
 
+    def isValid2(self):
+        pos1 = self.password[self.min - 1]
+        pos2 = self.password[self.max - 1]
+
+        if pos1 == pos2:
+            return False
+
+        return pos1 == self.char or pos2 == self.char  # noqa: PLR1714
+
 
 class Solution(StrSplitSolution):
     _year = 2020
@@ -34,7 +43,7 @@ class Solution(StrSplitSolution):
                 m.group('password'),
             )
 
-    @answer((607, 0))
+    @answer((607, 321))
     def solve(self) -> tuple[int, int]:
         part_1 = 0
         part_2 = 0
@@ -42,5 +51,8 @@ class Solution(StrSplitSolution):
         for row in self.splitter():
             if row.isValid():
                 part_1 += 1
+
+            if row.isValid2():
+                part_2 += 1
 
         return (part_1, part_2)
