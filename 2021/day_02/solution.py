@@ -1,5 +1,4 @@
 import attrs
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -19,6 +18,27 @@ class Position:
             case _:
                 print(f'{movement=}')
 
+    @property
+    def result(self):
+        return self.Hpos * self.Vpos
+
+
+@attrs.define
+class PostionWithAim(Position):
+    Aim: int = 0
+
+    def update(self, movement):
+        match movement:
+            case ('forward', x):
+                self.Hpos += x
+                self.Vpos += self.Aim * x
+            case ('down', x):
+                self.Aim += x
+            case ('up', x):
+                self.Aim -= x
+            case _:
+                print(f'{movement=}')
+
 
 class Solution(StrSplitSolution):
     _year = 2021
@@ -29,21 +49,13 @@ class Solution(StrSplitSolution):
             x = item.split()
             yield (x[0], int(x[1]))
 
-    @answer(2117664)
-    def part_1(self) -> int:
+    @answer((2117664, 2073416724))
+    def solve(self) -> tuple[int, int]:
         currPos = Position()
+        currAim = PostionWithAim()
 
         for item in self.splitter():
             currPos.update(item)
+            currAim.update(item)
 
-        print(f'{currPos.Hpos=}')
-
-        return currPos.Hpos * currPos.Vpos
-
-    # @answer(1234)
-    def part_2(self) -> int:
-        pass
-
-    # @answer((1234, 4567))
-    # def solve(self) -> tuple[int, int]:
-    #     pass
+        return (currPos.result, currAim.result)
