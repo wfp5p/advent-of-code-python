@@ -1,16 +1,8 @@
-import itertools
-
 from aoc_base import StrSplitSolution, answer
 
 
 def getChar(data, position):
-    count = 0
-    repeater = itertools.cycle(data)
-
-    while count <= position:
-        char = next(repeater)
-        count += 1
-    return char
+    return data[position % len(data)]
 
 
 def countTrees(data, rt, down):
