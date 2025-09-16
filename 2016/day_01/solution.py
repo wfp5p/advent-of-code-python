@@ -1,7 +1,6 @@
 import attrs
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
 
 
 @attrs.define
@@ -35,17 +34,44 @@ class Position:
         return abs(x) + abs(y)
 
 
+@attrs.define(slots=False)
+class PositionWithPoints(Position):
+    def __attrs_post_init__(self):
+        self.seenPoints = set()
+        self.firstCross = None
+
+    def walk(self, paces):
+        for _ in range(paces):
+            self.position += self.facing
+
+            if self.firstCross is None:
+                if self.position not in self.seenPoints:
+                    self.seenPoints.add(self.position)
+                else:
+                    self.firstCross = self.position
+
+    def fp_to_origin(self):
+        fc = self.firstCross
+
+        return abs(int(fc.real)) + abs(int(fc.imag))
+
+
 class Solution(StrSplitSolution):
     _year = 2016
     _day = 1
     separator = ','
 
-    @answer((278, None))
+    @answer((278, 161))
     def solve(self) -> tuple[int, int]:
         currPos = Position()
+        cX = PositionWithPoints()
+
         for x in self.input:
             currPos.move(x)
+            cX.move(x)
+
         logger.debug(f'{currPos.cart()=}')
         part_1 = currPos.dist_to_origin()
+        part_2 = cX.fp_to_origin()
 
-        return (part_1, None)
+        return (part_1, part_2)
