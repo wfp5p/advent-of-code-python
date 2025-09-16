@@ -1,20 +1,33 @@
 from aoc_base import StrSplitSolution, answer
 
-SHAPEVALUE = {'A': 1, 'B': 2, 'C': 3, 'X': 1, 'Y': 2, 'Z': 3}
-VALTOSHAPE = {0: 'C', 1: 'A', 2: 'B', 3: 'C', 4: 'A'}
+
+def val_to_shape(val):
+    return 'ABC'[val % 3]
+
+
+def shape_to_int(shape):
+    shape_int = ord(shape)
+
+    if shape in 'ABC':
+        return shape_int - ord('A')
+
+    if shape in 'XYZ':
+        return shape_int - ord('X')
+
+    raise ValueError
 
 
 def playGame(row):
     sp = row.split()
-    aval = SHAPEVALUE[sp[0]]
-    bval = SHAPEVALUE[sp[1]]
+    aval = shape_to_int(sp[0])
+    bval = shape_to_int(sp[1])
 
-    result = bval
+    result = bval + 1  # +1 since shape_to_int() is 0 based
 
     if bval == aval:
         result += 3
 
-    if (aval == 3 and bval == 1) or (bval == aval + 1):
+    if (aval == 2 and bval == 0) or (bval == aval + 1):
         result += 6
 
     return result
@@ -22,7 +35,7 @@ def playGame(row):
 
 def fixGame(row):
     sp = row.split()
-    aval = SHAPEVALUE[sp[0]]
+    aval = shape_to_int(sp[0])
 
     match sp[1]:
         case 'X':  # must lose
@@ -32,7 +45,7 @@ def fixGame(row):
         case 'Z':  # must win
             bval = aval + 1
 
-    return playGame(' '.join((sp[0], VALTOSHAPE[bval])))
+    return playGame(' '.join((sp[0], val_to_shape(bval))))
 
 
 class Solution(StrSplitSolution):
