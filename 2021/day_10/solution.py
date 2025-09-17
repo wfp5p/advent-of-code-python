@@ -1,8 +1,7 @@
 from collections import deque
 
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
 
 closing_chars = {'}': '{', ')': '(', ']': '[', '>': '<'}
 
@@ -11,6 +10,10 @@ char_points = {
     ']': 57,
     '}': 1197,
     '>': 25137,
+    '(': 1,
+    '[': 2,
+    '{': 3,
+    '<': 4,
 }
 
 
@@ -34,19 +37,33 @@ class Brackets:
                 return c
         return False
 
+    def score_line(self):
+        score = 0
+        for char in reversed(self.lastOpen):
+            score *= 5
+            score += char_points[char]
+        return score
+
 
 class Solution(StrSplitSolution):
     _year = 2021
     _day = 10
 
-    @answer((266301, None))
+    @answer((266301, 3404870164))
     def solve(self) -> tuple[int, int]:
         part_1 = 0
+        scores = []
 
         for line in self.input:
             brackets = Brackets()
             if bad_char := brackets.bad_line(line):
                 logger.debug(f'{line=} {bad_char=}')
                 part_1 += char_points[bad_char]
+            else:
+                score = brackets.score_line()
+                logger.debug(f'{line=} {score=}')
+                scores.append(score)
 
-        return (part_1, None)
+        part_2 = sorted(scores)[len(scores) // 2]
+
+        return (part_1, part_2)
