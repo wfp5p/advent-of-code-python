@@ -14,10 +14,22 @@ class Solution(TextSolution):
                 result -= 1
         return result
 
+    def part2(self):
+        floor = 0
+        for pos, c in enumerate(self.input, start=1):
+            if c == '(':
+                floor += 1
+            if c == ')':
+                floor -= 1
 
-    @answer((138, None))
+            if floor == -1:
+                return pos
+
+        return None
+
+    @answer((138, 1771))
     def solve(self) -> tuple[int, int]:
         part_1 = self.part1()
-        part_2 = None
+        part_2 = self.part2()
 
         return (part_1, part_2)
