@@ -46,6 +46,16 @@ def complete_react(startPoly):
     return complete_react(newPoly)
 
 
+def complete_react_norecurse(startPoly):
+    """non recursive version of complete_react"""
+    before = startPoly
+    while True:
+        after = react_once(before)
+        if after == before:
+            return after
+        before = after
+
+
 def react_and_score(data):
     return len(complete_react(data))
 
