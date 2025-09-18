@@ -1,4 +1,5 @@
-from loguru import logger
+import string
+import sys
 
 from aoc_base import TextSolution, answer
 
@@ -45,15 +46,30 @@ def complete_react(startPoly):
     return complete_react(newPoly)
 
 
+def react_and_score(data):
+    return len(complete_react(data))
+
+
+def strip_and_react(poly, part_1):
+    """part_1 score is our starting lowest score"""
+    lowScore = part_1
+    for letter in string.ascii_lowercase:
+        stripSet = (letter, letter.upper())
+        lowScore = min(
+            lowScore, react_and_score(''.join([c for c in poly if c not in stripSet]))
+        )
+
+    return lowScore
+
+
 class Solution(TextSolution):
     _year = 2018
     _day = 5
 
-    @answer((10762, None))
+    @answer((10762, 6946))
     def solve(self) -> tuple[int, int]:
-        part1_str = complete_react(self.input)
-        part_1 = len(part1_str)
+        sys.setrecursionlimit(4000)  # python doesn't like recursion
+        part_1 = react_and_score(self.input)
+        part_2 = strip_and_react(self.input, part_1)
 
-        logger.debug(f'{self.input=} {part1_str=}')
-
-        return (part_1, None)
+        return (part_1, part_2)
