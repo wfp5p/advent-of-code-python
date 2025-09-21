@@ -1,26 +1,23 @@
-from collections import deque
-
 from aoc_base import IntSplitSolution, answer
 
 
-class Process1:
-    def __init__(self, inarray):
-        self.data = deque(inarray)
-        self.state = [[self.data.popleft(), self.data.popleft()]]
-        self.metalist = []
+def processNode(data):
+    """the recursive way"""
+    numChild = data[0]
+    numMeta = data[1]
+    data = data[2:]
 
-    def process(self):
-        while self.state:
-            s = self.state.pop()
-            if s[0] == 0:  # we want to read s[1] metas
-                for _ in range(s[1]):
-                    self.metalist.append(self.data.popleft())
-                continue
+    metaSum = 0
 
-            # we have more sub nodes to read
-            s[0] -= 1
-            self.state.append(s)
-            self.state.append([self.data.popleft(), self.data.popleft()])
+    for _ in range(numChild):
+        nodeSum, data = processNode(data)
+        metaSum += nodeSum
+
+    metaSum += sum(data[:numMeta])
+
+    data = data[numMeta:]
+
+    return metaSum, data
 
 
 class Solution(IntSplitSolution):
@@ -30,9 +27,6 @@ class Solution(IntSplitSolution):
 
     @answer((45865, None))
     def solve(self) -> tuple[int, int]:
-        p1 = Process1(self.input)
-        p1.process()
-
-        part_1 = sum(p1.metalist)
+        part_1, _ = processNode(self.input)
 
         return (part_1, None)
