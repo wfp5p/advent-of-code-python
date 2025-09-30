@@ -1,8 +1,6 @@
 import ast
 from enum import Enum
 
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -22,7 +20,6 @@ def dequeue(alist):
 
 def compare_int(lval, rval):
     compInt = lval - rval
-    logger.debug(f'{lval=} {rval=} {compInt=}')
 
     if compInt < 0:  # rval is bigger
         return Order.RIGHT
@@ -61,16 +58,24 @@ class Solution(StrSplitSolution):
                 ast.literal_eval(strs[1]),
             ))
 
-    @answer((5185, None))
+    @answer((5185, 23751))
     def solve(self) -> tuple[int, int]:
         self.build_lists()
 
         part_1 = 0
+        index_of_2 = 1
+        index_of_6 = 2  # because we know [[2]] is above this
+
         for idx, pair in enumerate(self.input_pairs, start=1):
             if compare_pair(pair[0], pair[1]) == Order.RIGHT:
                 part_1 += idx
 
+            for pkt in pair:
+                if compare_pair(pkt, [[2]]) == Order.RIGHT:
+                    index_of_2 += 1
+                if compare_pair(pkt, [[6]]) == Order.RIGHT:
+                    index_of_6 += 1
 
+        part_2 = index_of_2 * index_of_6
 
-
-        return (part_1, None)
+        return (part_1, part_2)
