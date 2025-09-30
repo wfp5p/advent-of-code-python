@@ -23,19 +23,24 @@ class Solution(StrSplitSolution):
     _year = 2016
     _day = 16
 
-    @answer(('10100101010101101', None))
-    def solve(self) -> tuple[int, int]:
+    def fill_disk(self, diskLength=None):
         trans = str.maketrans('10', '01')
-
         data = self.input[0]
-        diskLength = int(self.input[1])
+
+        if not diskLength:
+            diskLength = int(self.input[1])
 
         while len(data) < diskLength:
             logger.debug(f'{data=}')
             data = data + '0' + data[::-1].translate(trans)
 
-        logger.debug(f'{data[:diskLength]=}')
+            logger.debug(f'{data[:diskLength]=}')
 
-        part_1 = checksum(data[:diskLength])
+        return checksum(data[:diskLength])
 
-        return (part_1, None)
+    @answer(('10100101010101101', '01100001101101001'))
+    def solve(self) -> tuple[int, int]:
+        part_1 = self.fill_disk()
+        part_2 = self.fill_disk(35651584)
+
+        return (part_1, part_2)
