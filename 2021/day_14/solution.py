@@ -2,6 +2,7 @@ from collections import Counter
 from itertools import pairwise
 
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
 
 
 class Solution(StrSplitSolution):
@@ -33,6 +34,28 @@ class Solution(StrSplitSolution):
 
         return mc[0][1] - mc[-1][1]
 
-    @answer(None)
+    @answer(3318837563123)
     def part_2(self):
-        pass
+        data = list(self.input[0])
+        char_counts = Counter(data)
+
+        pair_counts = Counter()
+        for p in pairwise(data):
+            pair_counts[p] += 1
+
+        for i in range(40):
+            logger.debug(f'{i=}')
+            new_pc = pair_counts.copy()
+
+            for pair, newchar in self.TT.items():
+                if x := pair_counts[pair]:
+                    char_counts[newchar] += x
+                    new_pc[pair] -= x
+                    new_pc[pair[0], newchar] += x
+                    new_pc[newchar, pair[1]] += x
+
+            pair_counts = new_pc
+
+        mc = char_counts.most_common()
+
+        return mc[0][1] - mc[-1][1]
