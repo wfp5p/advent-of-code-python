@@ -1,6 +1,4 @@
 import attrs
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -13,6 +11,9 @@ class Hextile:
         if not isinstance(ht, Hextile):
             raise TypeError('Can only add 2 Hextile')
         return Hextile(self.q + ht.q, self.r + ht.r)
+
+    def adjacent(self):
+        yield from [self.move(x) for x in DIRMAP.values()]
 
 
 DIRMAP = {
@@ -38,6 +39,9 @@ class HexMap:
 
         self.hexmap[ht] = not self.hexmap.get(ht)
 
+    def isWhite(self, ht):
+        return not self.hexmap.get(ht)
+
     def values(self):
         yield from self.hexmap.values()
 
@@ -62,11 +66,41 @@ def getDirection(line):
         idx += 1
 
 
+def part2Flips(hexmap):
+    black_set = hexmap.blackTileSet()
+    white_set = set()
+    flip_set = set()
+
+    for ht in black_set:
+        black_adj = 0
+        for tile in ht.adjacent():
+            if hexmap.isWhite(tile):
+                white_set.add(tile)
+            else:
+                black_adj += 1
+        if black_adj == 0 or black_adj > 2:
+            flip_set.add(ht)
+
+    for ht in white_set:
+        black_adj = 0
+        for tile in ht.adjacent():
+            if not hexmap.isWhite(tile):
+                black_adj += 1
+
+        if black_adj == 2:
+            flip_set.add(ht)
+
+    for ht in flip_set:
+        hexmap.flip(ht)
+
+    return hexmap
+
+
 class Solution(StrSplitSolution):
     _year = 2020
     _day = 24
 
-    @answer((263, None))
+    @answer((263, 3649))
     def solve(self):
         hexmap = HexMap()
 
@@ -74,14 +108,13 @@ class Solution(StrSplitSolution):
             currPos = Hextile(0, 0)
             for d in getDirection(line):
                 currPos = currPos.move(DIRMAP[d])
-
-            logger.debug(f'flipping {currPos}')
-
             hexmap.flip(currPos)
 
         part_1 = sum(hexmap.values())
 
-        black_set = hexmap.blackTileSet()
-        print(black_set)
+        for idx in range(100):
+            hexmap = part2Flips(hexmap)
+            if self.is_debugging:
+                print(f'Day {idx + 1}: {sum(hexmap.values())}')
 
-        return (part_1, None)
+        return (part_1, sum(hexmap.values()))
