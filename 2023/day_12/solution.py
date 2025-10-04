@@ -1,6 +1,9 @@
+from functools import cache
+
 from aoc_base import StrSplitSolution, answer
 
 
+@cache
 def count_good(astr, scores):
     if not scores:
         if '#' not in astr:
@@ -39,13 +42,13 @@ class Solution(StrSplitSolution):
             template, score_str = row.split()
             self.items.append((template, tuple(int(x) for x in score_str.split(','))))
 
-    @answer((7407, None))
+    @answer((7407, 30568243604962))
     def solve(self) -> tuple[int, int]:
         part_1 = 0
+        part_2 = 0
+
         for x in self.items:
-            template = x[0]
-            scores = x[1]
-            part_1 += count_good(template, scores)
+            part_1 += count_good(x[0], x[1])
+            part_2 += count_good('?'.join([x[0]] * 5), x[1] * 5)
 
-
-        return (part_1, None)
+        return (part_1, part_2)
