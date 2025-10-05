@@ -1,5 +1,3 @@
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -12,8 +10,6 @@ def count_chars(data):
     idx = 1
 
     while idx < len(data) - 1:
-        logger.debug(f'{idx=} {data[idx]=}')
-
         if data[idx] == '\\':
             if data[idx + 1] == 'x':  # hex char
                 idx += 3
@@ -26,14 +22,25 @@ def count_chars(data):
     return str_len - total_chars
 
 
+TT = str.maketrans({
+    '\\': '\\\\',
+    '"': '\\"',
+})
+
+
+def escape_chars(data):
+    escaped = data.translate(TT)
+
+    return (len(escaped) + 2) - len(data)
+
+
 class Solution(StrSplitSolution):
     _year = 2015
     _day = 8
 
-    @answer((1350, None))
+    @answer((1350, 2085))
     def solve(self) -> tuple[int, int]:
-        part_1 = 0
-        for line in self.input:
-            part_1 += count_chars(line)
+        part_1 = sum(count_chars(line) for line in self.input)
+        part_2 = sum(escape_chars(line) for line in self.input)
 
-        return (part_1, None)
+        return (part_1, part_2)
