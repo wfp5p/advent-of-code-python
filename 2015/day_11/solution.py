@@ -1,6 +1,5 @@
-from more_itertools import windowed
-
 from aoc_base import StrSplitSolution, answer
+from more_itertools import windowed
 
 
 def isLegal(pw):
@@ -80,11 +79,11 @@ class Solution(StrSplitSolution):
     _year = 2015
     _day = 11
 
-    @answer(('vzbxxyzz', None))
+    @answer(('vzbxxyzz', 'vzcaabcc'))
     def solve(self) -> int:
         for line in self.input:
             part_1 = get_next(line)
             if self.use_test_data:
                 print(f'{line=} {part_1=}')
 
-        return (part_1, None)
+        return (part_1, get_next(part_1))
