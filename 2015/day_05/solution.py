@@ -1,8 +1,6 @@
 import re
-from itertools import pairwise
 
 import attrs
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -11,29 +9,16 @@ class SomeString:
     astr: str
 
     def valid1(self):
-        def isVowel(char):
-            return char in 'aeiou'
-
         def badPair(pair):
             return pair in {('a', 'b'), ('c', 'd'), ('p', 'q'), ('x', 'y')}
 
-        vowels = 0
-        doubles = 0
+        if re.search(r'(ab|cd|pq|xy)', self.astr):
+            return False
 
-        for p in pairwise(self.astr):
-            if badPair(p):
-                return False
+        if sum(1 if x in 'aeiou' else 0 for x in self.astr) < 3:
+            return False
 
-            if isVowel(p[0]):
-                vowels += 1
-
-            if p[0] == p[1]:
-                doubles += 1
-
-        if isVowel(self.astr[-1]):
-            vowels += 1
-
-        return vowels >= 3 and doubles >= 1
+        return re.search(r'(\w)\1', self.astr) is not None
 
     def valid2(self):
         pairs = len(re.findall(r'(\w{2}).*\1', self.astr))
