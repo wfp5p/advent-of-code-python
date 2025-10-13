@@ -2,8 +2,8 @@ import re
 from collections import Counter
 
 import attrs
-
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
 
 
 @attrs.define
@@ -21,6 +21,23 @@ class ReplaceThing:
         for r in self.tlist:
             yield from self.replaceOne(r)
 
+    def replaceTo_e(self):
+        """this is too naive, but appears to work"""
+        count = 0
+        currStr = self.astr
+        while currStr != 'e':
+            for r in sorted(self.tlist, key=lambda x: len(x[1]), reverse=True):
+                newStr, subs = re.subn(rf'{r[1]}', r[0], currStr)
+                logger.debug(f'{newStr=}')
+                logger.debug(f'{subs=}')
+                count += subs
+                if newStr == 'e':
+                    return count
+                currStr = newStr
+
+        logger.debug(f'{newStr=}')
+        return count
+
 
 class Solution(StrSplitSolution):
     _year = 2015
@@ -34,7 +51,7 @@ class Solution(StrSplitSolution):
             x = line.split('=>')
             self.transList.append((x[0].strip(), x[1].strip()))
 
-    @answer((518, None))
+    @answer((518, 200))
     def solve(self) -> tuple[int, int]:
         rthing = ReplaceThing(self.input[1], self.transList)
 
@@ -44,4 +61,6 @@ class Solution(StrSplitSolution):
 
         part_1 = len(strCount)
 
-        return (part_1, None)
+        part_2 = rthing.replaceTo_e()
+
+        return (part_1, part_2)
