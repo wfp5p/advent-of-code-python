@@ -20,11 +20,12 @@ class Solution(StrSplitSolution):
     _year = 2018
     _day = 14
 
-    @answer(('1191216109', None))
+    @answer(('1191216109', 20268576))
     def solve(self) -> tuple[int, int]:
         astr = gen_str(self.input[0])
 
         x = int(self.input[0])
         part_1 = astr[x : x + 10]
+        part_2 = astr.index(self.input[0])
 
-        return (part_1, None)
+        return (part_1, part_2)
