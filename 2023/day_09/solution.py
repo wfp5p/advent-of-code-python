@@ -1,7 +1,6 @@
 import itertools
 
 import attrs
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -33,13 +32,16 @@ class Solution(StrSplitSolution):
     def __aoc_post_init__(self):
         self.input_lists = [[int(x) for x in alist.split()] for alist in self.input]
 
-    @answer((1980437560, None))
+    @answer((1980437560, 977))
     def solve(self) -> tuple[int, int]:
         part_1 = 0
-        part_2 = None
+        part_2 = 0
 
         for x in self.input_lists:
             o = Oasis(x)
             part_1 += o.part1()
+
+            o_r = Oasis(list(reversed(x)))
+            part_2 += o_r.part1()
 
         return (part_1, part_2)
