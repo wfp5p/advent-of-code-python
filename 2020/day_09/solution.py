@@ -1,8 +1,9 @@
-from aoc_base import IntSplitSolution, answer
-
-import attrs
 from collections import deque
 from itertools import permutations
+
+import attrs
+from aoc_base import IntSplitSolution, answer
+
 
 @attrs.define
 class XMAS:
@@ -17,11 +18,7 @@ class XMAS:
         if len(self.D) < self.bsize:
             return True
 
-        for p in permutations(set(self.D), 2):
-            if p[0] + p[1] == x:
-                return True
-
-        return False
+        return any(p[0] + p[1] == x for p in permutations(set(self.D), 2))
 
     def add_if_valid(self, x):
         if self.valid(x):
@@ -29,11 +26,33 @@ class XMAS:
             return True
         return False
 
+
+def find_run(alist, target):
+    idx = 0
+
+    while idx < len(alist):
+        total = alist[idx]
+
+        for idx2 in range(idx + 1, len(alist)):
+            total += alist[idx2]
+
+            if total == target:
+                rng = alist[idx : idx2 + 1]
+                rng.sort()
+                return rng[0] + rng[-1]
+
+            if total > target:
+                break
+
+        idx += 1
+    return None
+
+
 class Solution(IntSplitSolution):
     _year = 2020
     _day = 9
 
-    @answer((90433990, None))
+    @answer((90433990, 11691646))
     def solve(self) -> tuple[int, int]:
         part_1 = None
 
@@ -42,9 +61,13 @@ class Solution(IntSplitSolution):
         else:
             xm = XMAS(25)
 
+        all_data = []
         for x in self.input:
-            if not xm.add_if_valid(x):
+            if part_1 is None and not xm.add_if_valid(x):
                 part_1 = x
-                break
+                continue
+            all_data.append(x)
 
-        return (part_1, None)
+        part_2 = find_run(all_data, part_1)
+
+        return (part_1, part_2)
