@@ -1,3 +1,4 @@
+import math
 import re
 from itertools import cycle
 
@@ -20,16 +21,29 @@ class Solution(StrSplitSolution):
         asint = self.input[0].translate(str.maketrans('LR', '01'))
         return cycle([int(x) for x in asint])
 
-    @answer((14893, None))
-    def solve(self) -> tuple[int, int]:
-        part_1 = 0
-
+    def part1(self):
         currentRule = 'AAA'
 
-        for d in self.direction_cycle():
+        for retval, d in enumerate(self.direction_cycle(), start=1):
             currentRule = self.rules[currentRule][d]
-            part_1 += 1
             if currentRule == 'ZZZ':
-                break
+                return retval
+        return None
 
-        return (part_1, None)
+    def path_to_Z(self, start):
+        retval = 0
+
+        currentRule = start
+        for retval, d in enumerate(self.direction_cycle(), start=1):
+            currentRule = self.rules[currentRule][d]
+            if currentRule[-1] == 'Z':
+                return retval
+        return None
+
+    def part2(self):
+        paths = [self.path_to_Z(r) for r in self.rules if r[-1] == 'A']
+        return math.lcm(*paths)
+
+    @answer((14893, 10241191004509))
+    def solve(self) -> tuple[int, int]:
+        return (self.part1(), self.part2())
