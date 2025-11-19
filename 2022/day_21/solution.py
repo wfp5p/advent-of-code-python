@@ -3,9 +3,8 @@ import re
 from collections.abc import Callable
 
 import attrs
-from attrs.converters import optional
-
 from aoc_base import StrSplitSolution, answer
+from attrs.converters import optional
 
 
 @attrs.define
@@ -55,6 +54,13 @@ class MonkeyDict:
 
         return opt(self.monkey_value(x), self.monkey_value(y))
 
+    def part2_setup(self):
+        f = self.mdict['root'].formula
+        self.mdict['root'].formula = (operator.sub, f[1], f[2])
+
+    def set_humn(self, newval):
+        self.mdict['humn'].value = newval
+
 
 class Solution(StrSplitSolution):
     _year = 2022
@@ -65,8 +71,45 @@ class Solution(StrSplitSolution):
         for m in self.input:
             self.monkeys.add_monkey_from_str(m)
 
-    @answer((121868120894282, None))
+    def bsearch(self, *, reverse=False):
+        """binary search for part 2"""
+
+        rev_comp = operator.gt
+        if reverse:
+            rev_comp = operator.lt
+
+        result = None
+        bottom = 0
+        top = 2**64
+
+        while bottom < top:
+            lastV = (bottom, top)
+            guess = int((bottom + top) // 2)
+            self.monkeys.set_humn(guess)
+            result = self.monkeys.monkey_value('root')
+
+            if abs(result) < 0.1:
+                return guess
+
+            if rev_comp(result, 0):
+                bottom = guess
+            else:
+                top = guess
+
+            if (bottom, top) == lastV:  # bail out if we aren't converging
+                break
+
+        if not reverse:
+            return self.bsearch(reverse=True)
+
+        return None
+
+    @answer((121868120894282, 3582317956029))
     def solve(self) -> tuple[int, int]:
         part_1 = int(self.monkeys.monkey_value('root'))
 
-        return (part_1, None)
+        self.monkeys.part2_setup()
+
+        part_2 = self.bsearch()
+
+        return (part_1, part_2)
