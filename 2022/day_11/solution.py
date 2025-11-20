@@ -2,20 +2,16 @@ import operator
 import re
 from collections import deque
 from collections.abc import Callable
+from functools import reduce
 
 import attrs
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
-
-
-def div3(_inst, _attrib, nv):
-    return nv // 3
+from loguru import logger
 
 
 @attrs.define
 class Item:
-    value: int = attrs.field(converter=int, on_setattr=div3)
+    value: int = attrs.field(converter=int)
 
 
 @attrs.define
@@ -23,7 +19,8 @@ class Monkey:
     name: str  # not used for anything
     operation: tuple[Callable, int]  # new = x <Callable> int
     divisor: int
-    throw_dest: tuple[int, int]  # (trueMonkey, falseMonkey)
+    stress_divisor: int = attrs.field(kw_only=True, default=3)
+    throw_dest: tuple[int, int]  # (trueMonkey, falseMonkey)a
     items: deque[Item] = attrs.field(factory=deque)
     thrown: int = 0
 
@@ -70,7 +67,10 @@ class Monkey:
             opt, y = self.operation
             return opt(item.value, y)
 
-        item.value = item_op(item)
+        if self.stress_divisor == 3:
+            item.value = item_op(item) // self.stress_divisor
+        else:
+            item.value = item_op(item) % self.stress_divisor
 
         if item.value % self.divisor == 0:
             return self.throw_dest[0]
@@ -96,7 +96,7 @@ class Barrel:
     def throw_one(self, monkey_number):
         m = self.monkeys[monkey_number]
         for dest, item in m.throw_all_items():
-            logger.debug(f'throw {item} to {dest}')
+            # logger.debug(f'throw {item} to {dest}')
             self.monkeys[dest].catch_item(item)
 
     def run_cycle(self):
@@ -110,16 +110,38 @@ class Solution(StrSplitSolution):
 
     separator = '\n\n'
 
-    def __aoc_post_init__(self):
-        self.barrel = Barrel([Monkey.from_str(m) for m in self.input])
+    def make_barrel(self):
+        return Barrel([Monkey.from_str(m) for m in self.input])
 
-    @answer((66124, None))
-    def solve(self) -> tuple[int, int]:
+    @answer(66124)
+    def part_1(self):
+        barrel = self.make_barrel()
+
         for _ in range(20):
-            self.barrel.run_cycle()
+            barrel.run_cycle()
 
-        throws = [m.thrown for m in self.barrel.monkeys]
+        throws = [m.thrown for m in barrel.monkeys]
         throws.sort(reverse=True)
-        part_1 = throws[0] * throws[1]
 
-        return (part_1, None)
+        return throws[0] * throws[1]
+
+    @answer(19309892877)
+    def part_2(self):
+        barrel = self.make_barrel()
+
+        d = [m.divisor for m in barrel.monkeys]
+
+        stress_d = reduce(operator.mul, d)
+
+        for m in barrel.monkeys:
+            m.stress_divisor = stress_d
+
+        for _ in range(10000):
+            barrel.run_cycle()
+
+        throws = [m.thrown for m in barrel.monkeys]
+        throws.sort(reverse=True)
+
+        logger.debug(f'{throws=}')
+
+        return throws[0] * throws[1]
