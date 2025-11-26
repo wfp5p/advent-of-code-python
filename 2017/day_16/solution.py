@@ -1,7 +1,8 @@
-from aoc_base import StrSplitSolution, answer
+import string
 
 import attrs
-import string
+from aoc_base import StrSplitSolution, answer
+
 
 @attrs.define
 class Programs:
@@ -9,7 +10,7 @@ class Programs:
     seq: str = attrs.field(init=False)
 
     def __attrs_post_init__(self):
-        self.seq = list(string.ascii_lowercase[:self.size])
+        self.seq = list(string.ascii_lowercase[: self.size])
 
     def __str__(self):
         return ''.join(self.seq)
@@ -35,22 +36,40 @@ class Programs:
             case 'p':
                 self.partner(astr[1:].split('/'))
 
+    def run_dance(self, dance):
+        for op in dance:
+            self.operation(op)
+
+
 class Solution(StrSplitSolution):
     _year = 2017
     _day = 16
     separator = ','
 
-
-    @answer(('dcmlhejnifpokgba', None))
+    @answer(('dcmlhejnifpokgba', 'ifocbejpdnklamhg'))
     def solve(self):
         if self.use_test_data:
             programs = Programs(5)
         else:
             programs = Programs()
 
-        for op in self.input:
-            programs.operation(op)
+        # keep track of results for part 2: the process will eventually repeat
+        results = [str(programs)]
+
+        programs.run_dance(self.input)
 
         part_1 = str(programs)
+        results.append(part_1)
 
-        return (part_1, None)
+        while True:
+            programs.run_dance(self.input)
+            astr = str(programs)
+
+            if astr in results:
+                break
+
+            results.append(astr)
+
+        part_2 = results[1000000000 % len(results)]
+
+        return (part_1, part_2)
