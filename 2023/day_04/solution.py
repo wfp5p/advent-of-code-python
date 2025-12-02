@@ -1,7 +1,7 @@
 import re
+from itertools import product
 
 import attrs
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -33,7 +33,7 @@ class Solution(StrSplitSolution):
     def __aoc_post_init__(self):
         self.cards = [Card.from_row(row) for row in self.input]
 
-    @answer((17782, None))
+    @answer((17782, 8477787))
     def solve(self):
         part_1 = 0
 
@@ -41,4 +41,16 @@ class Solution(StrSplitSolution):
 
         part_1 = sum(2 ** (x - 1) if x else 0 for x in wins)
 
-        return (part_1, None)
+        # part 2
+        total_cards = [1] * len(self.cards)
+
+        idx = 0
+        while idx < len(total_cards):
+            for _, x in product(range(total_cards[idx]), range(wins[idx])):
+                total_cards[idx + x + 1] += 1
+
+            idx += 1
+
+        part_2 = sum(total_cards)
+
+        return (part_1, part_2)
