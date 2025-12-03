@@ -1,12 +1,9 @@
-import concurrent.futures
 import re
-from functools import partial
 from itertools import batched
 
 import attrs
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
 
 
 @attrs.define
@@ -21,8 +18,13 @@ class MapRange:
         return cls(int(x[0]), int(x[1]), int(x[2]))
 
     def xlate(self, src_num):
-        if src_num in range(self.src_start, self.src_start + self.length):
+        if self.src_start <= src_num < self.src_start + self.length:
             return self.dst_start + src_num - self.src_start
+        return None
+
+    def xlate_R(self, dest_num):
+        if self.dst_start <= dest_num < self.dst_start + self.length:
+            return self.src_start + dest_num - self.dst_start
         return None
 
 
@@ -48,6 +50,30 @@ class SeedMap:
                 return d
         return src_num
 
+    def xlate_R(self, dest_num):
+        for r in self.ranges:
+            d = r.xlate_R(dest_num)
+            if d is not None:
+                return d
+        return dest_num
+
+
+@attrs.define
+class P2Range:
+    start: int
+    sz: int
+
+    def in_range(self, x):
+        return self.start <= x < self.start + self.sz
+
+
+@attrs.define
+class P2Ranges:
+    ranges: list[P2Range] = attrs.field(factory=list)
+
+    def in_ranges(self, x):
+        return any(r.in_range(x) for r in self.ranges)
+
 
 def min_range(maps, rng):
     retval = float('inf')
@@ -72,9 +98,17 @@ class Solution(StrSplitSolution):
         self.seed_maps = [SeedMap.from_str(row) for row in self.input[1:]]
 
     def map_seed(self, seed_num):
+        """map seed to location"""
         x = seed_num
         for m in self.seed_maps:
             x = m.xlate(x)
+        return x
+
+    def map_location(self, loc_num):
+        """map location to seed"""
+        x = loc_num
+        for m in self.seed_maps[::-1]:
+            x = m.xlate_R(x)
         return x
 
     @answer((282277027, 11554135))
@@ -85,11 +119,15 @@ class Solution(StrSplitSolution):
 
         part_1 = min(locations)
 
-        p2ranges = [range(x[0], x[0] + x[1]) for x in batched(self.seeds, 2)]
+        p2ranges = P2Ranges([P2Range(x[0], x[1]) for x in batched(self.seeds, 2)])
+        location = 0
 
-        p2min = partial(min_range, self.seed_maps)
+        while True:
+            seed = self.map_location(location)
+            if p2ranges.in_ranges(seed):
+                break
+            location += 1
 
-        with concurrent.futures.ProcessPoolExecutor(max_workers=30) as executor:
-            part_2 = min(x for x in executor.map(p2min, p2ranges))
+        part_2 = location
 
         return (part_1, part_2)
