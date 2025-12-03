@@ -1,23 +1,19 @@
-import attrs
-from loguru import logger
+from collections import Counter
 
 from aoc_base import IntSplitSolution, answer
 
 
-@attrs.frozen
-class Stone:
-    value: int = attrs.field(converter=int)
+def blink(value):
+    if value == 0:
+        return [1]
 
-    def blink(self):
-        if self.value == 0:
-            return [Stone(1)]
+    astr = str(value)
+    div, mod = divmod(len(astr), 2)
 
-        astr = str(self.value)
-        div, mod = divmod(len(astr), 2)
-        if mod == 0:
-            return [Stone(astr[:div]), Stone(astr[div:])]
+    if mod == 0:
+        return [int(astr[:div]), int(astr[div:])]
 
-        return [Stone(self.value * 2024)]
+    return [value * 2024]
 
 
 class Solution(IntSplitSolution):
@@ -25,18 +21,29 @@ class Solution(IntSplitSolution):
     _day = 11
     separator = ' '
 
-    @answer((194557, None))
-    def solve(self):
+    @answer(194557)
+    def part_1(self):
 
-        stones = [Stone(x) for x in self.input]
+        stones = list(self.input)
 
         for _ in range(25):
             new_stones = []
-            for stone in stones:
-                new_stones.extend(stone.blink())
+            for v in stones:
+                new_stones.extend(blink(v))
             stones = new_stones
-            logger.debug(f'{stones}')
 
-        part_1 = len(stones)
+        return len(stones)
 
-        return (part_1, None)
+    @answer(231532558973909)
+    def part_2(self):
+
+        stones = Counter(self.input)
+
+        for _ in range(75):
+            new_stones = Counter()
+            for value in stones:
+                for x in blink(value):
+                    new_stones[x] += stones[value]
+            stones = new_stones
+
+        return stones.total()
