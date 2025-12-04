@@ -1,5 +1,4 @@
 import attrs
-
 from aoc_base import StrSplitSolution, answer
 
 
@@ -52,16 +51,20 @@ class Line:
         retval.remove(Point(0, 0))
         return retval
 
+    def index(self, point):
+        return self.points.index(point)
+
 
 class Solution(StrSplitSolution):
     _year = 2019
     _day = 3
 
-    @answer((1225, None))
+    @answer((1225, 107036))
     def solve(self):
         wire1 = Line.from_row(self.input[0])
         wire2 = Line.from_row(self.input[1])
 
         part_1 = min(p.distance_from_zero for p in wire1.cross_points(wire2))
+        part_2 = min(wire1.index(p) + wire2.index(p) for p in wire1.cross_points(wire2))
 
-        return (part_1, None)
+        return (part_1, part_2)
