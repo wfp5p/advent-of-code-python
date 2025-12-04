@@ -1,7 +1,7 @@
 from itertools import product
 
 import attrs
-
+import more_itertools
 from aoc_base import StrSplitSolution, answer
 
 
@@ -25,10 +25,7 @@ class SymbolPoints:
         self.symbols = {}  # dict of symbol locations
 
         for y, line in enumerate(lines):
-            for x, c in enumerate(line):
-                if c != '@':
-                    continue
-
+            for x in more_itertools.locate(line, lambda c: c == '@'):
                 p = Point(x, y)
                 self.symbols[p] = '@'
 
@@ -39,6 +36,10 @@ class SymbolPoints:
                 total += 1
         return total
 
+    def remove_rolls(self, alist):
+        for p in alist:
+            del self.symbols[p]
+
 
 class Solution(StrSplitSolution):
     _year = 2025
@@ -48,13 +49,22 @@ class Solution(StrSplitSolution):
     def part_1(self):
         symbols = SymbolPoints(self.input)
 
-        part_1 = 0
-        for p in symbols.symbols:
-            if symbols.adj_rolls(p) < 4:
-                part_1 += 1
+        removals = [p for p in symbols.symbols if symbols.adj_rolls(p) < 4]
+        return len(removals)
 
-        return part_1
-
-    @answer(None)
+    @answer(8727)
     def part_2(self):
-        pass
+        symbols = SymbolPoints(self.input)
+
+        part_2 = 0
+        while True:
+            removals = [p for p in symbols.symbols if symbols.adj_rolls(p) < 4]
+            total = len(removals)
+
+            if total == 0:
+                break
+
+            symbols.remove_rolls(removals)
+            part_2 += total
+
+        return part_2
