@@ -1,3 +1,5 @@
+import re
+
 from aoc_base import StrSplitSolution, answer
 
 
@@ -32,5 +34,17 @@ class Solution(StrSplitSolution):
 
         return splits
 
+    @answer(53916299384254)
     def part_2(self):
-        pass
+        vals = [0] * len(self.input[0])
+        vals[self.input[0].index('S')] = 1
+
+        for line in self.input[1:]:
+            for m in re.finditer(r'\^', line):  # find hats
+                hat_loc, _junk = m.span()
+                hat_val = vals[hat_loc]
+                vals[hat_loc] = 0
+                for x in (-1, 1):
+                    vals[hat_loc + x] += hat_val
+
+        return sum(vals)
