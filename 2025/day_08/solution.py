@@ -4,9 +4,8 @@ from functools import reduce
 from itertools import combinations
 
 import attrs
-from loguru import logger
-
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
 
 
 @attrs.frozen(order=True)
@@ -61,7 +60,6 @@ class Circuits:
             raise ValueError
 
         if p0_idx == p1_idx:
-            logger.info(f'{pair} are already connected')
             return
 
         self.circuits[p0_idx] |= self.circuits[p1_idx]
@@ -70,6 +68,17 @@ class Circuits:
     def top_sizes(self, x):
         sizes = sorted([len(c) for c in self.circuits], reverse=True)
         return sizes[:x]
+
+    def all_connected(self):
+        total = 0
+        for c in self.circuits:
+            if len(c) > 0:
+                total += 1
+
+            if total > 1:
+                return False
+
+        return True
 
 
 class Solution(StrSplitSolution):
@@ -80,7 +89,7 @@ class Solution(StrSplitSolution):
         self.points = [Point3d(*astr.split(',')) for astr in self.input]
         self.points.sort()
 
-    @answer((96672, None))
+    @answer((96672, 22517595))
     def solve(self):
         circuits = Circuits.from_points(self.points)
         point_distances = sorted([
@@ -92,9 +101,14 @@ class Solution(StrSplitSolution):
         if self.use_test_data:
             firstX = 10
 
-        for pd in point_distances[:firstX]:
+        for idx, pd in enumerate(point_distances, start=1):
             circuits.connect(pd.points)
+            if idx == firstX:
+                part_1 = reduce(operator.mul, circuits.top_sizes(3))
+            if circuits.all_connected():
+                logger.info(f'all connected at {idx} connections')
+                p = list(pd.points)
+                part_2 = p[0].x * p[1].x
+                break
 
-        part_1 = reduce(operator.mul, circuits.top_sizes(3))
-
-        return (part_1, None)
+        return (part_1, part_2)
