@@ -2,8 +2,10 @@ import re
 from itertools import combinations_with_replacement
 
 import attrs
-
+import scipy
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
+from more_itertools import transpose
 
 
 @attrs.define
@@ -23,9 +25,9 @@ class Button:
 
         wiring = []
         for w in m[2].split():
-            toggles = [False] * len(target)
+            toggles = [0] * len(target)
             for x in w[1:-1].split(','):
-                toggles[int(x)] = True
+                toggles[int(x)] = 1
             wiring.append(tuple(toggles))
         wiring = tuple(wiring)
 
@@ -36,14 +38,6 @@ class Button:
     def clear_state(self):
         self.state = [False] * len(self.target)
 
-    @property
-    def target_string(self):
-        return ''.join(['#' if c is True else '.' for c in self.target])
-
-    @property
-    def state_string(self):
-        return ''.join(['#' if c is True else '.' for c in self.state])
-
     def correct(self):
         return self.target == tuple(self.state)
 
@@ -52,8 +46,13 @@ class Button:
             if change:
                 self.state[idx] = not self.state[idx]
 
-    def press_button(self, button_number):
-        self.toggle(self.wiring[button_number])
+
+def p2_solve(joltage, buttons):
+    c = [1] * len(buttons)
+    A = list(transpose(list(buttons)))
+    result = scipy.optimize.milp(c, constraints=[A, joltage, joltage], integrality=c)
+
+    return round(result.fun)
 
 
 class Solution(StrSplitSolution):
@@ -63,9 +62,9 @@ class Solution(StrSplitSolution):
     def __aoc_post_init__(self):
         self.buttons = [Button.from_row(row) for row in self.input]
 
-    @answer((475, None))
-    def solve(self):
-        part_1 = 0
+    @answer(475)
+    def part_1(self):
+        total = 0
         for b in self.buttons:
             size = 0
             while not b.correct():
@@ -76,6 +75,17 @@ class Solution(StrSplitSolution):
                         b.toggle(w)
                     if b.correct():
                         break
-            part_1 += size
+            total += size
 
-        return (part_1, None)
+        return total
+
+    @answer(18273)
+    def part_2(self):
+        total = 0
+        todo = len(self.buttons)
+        for idx, b in enumerate(self.buttons, start=1):
+            x = p2_solve(b.joltage, b.wiring)
+            logger.info(f'{todo - idx} {x}')
+            total += x
+
+        return total
