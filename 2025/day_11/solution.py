@@ -1,4 +1,4 @@
-import networkx as nx
+import graph_tool.all as gt
 
 from aoc_base import StrSplitSolution, answer
 
@@ -8,16 +8,22 @@ class Solution(StrSplitSolution):
     _day = 11
 
     def __aoc_post_init__(self):
-        g = {}
+        self.nodes = {}
+        self.graph = gt.Graph()
 
-        for row in self.input:  # all nodes are 3 letters
-            g[row[:3]] = list(row[5:].split())
+        self.nodes['out'] = self.graph.add_vertex()
 
-        self.graph = nx.from_dict_of_lists(g, create_using=nx.DiGraph)
+        for row in self.input:
+            self.nodes[row[:3]] = self.graph.add_vertex()
+
+        for row in self.input:
+            nn = row[:3]
+            for v in list(row[5:].split()):
+                self.graph.add_edge(self.nodes[nn], self.nodes[v])
 
     @answer(494)
     def part_1(self):
-        return len(list(nx.all_simple_paths(self.graph, 'you', 'out')))
+        return len(list(gt.all_paths(self.graph, self.nodes['you'], self.nodes['out'])))
 
     def part_2(self):
         pass
