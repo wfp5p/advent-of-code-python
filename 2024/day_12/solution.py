@@ -1,3 +1,5 @@
+import itertools
+
 import attrs
 from aoc_base import StrSplitSolution, answer
 
@@ -11,6 +13,12 @@ class Point:
         """return all surrounding points of given point"""
         for v in (-1, 1):
             yield from [Point(self.x + v, self.y), Point(self.x, self.y + v)]
+
+    def nbors(self):
+        for x, y in itertools.product((-1, 1), repeat=2):
+            newx = self.x + x
+            newy = self.y + y
+            yield (Point(newx, self.y), Point(self.x, newy), Point(newx, newy))
 
 
 @attrs.define
@@ -49,7 +57,7 @@ class Solution(StrSplitSolution):
     _year = 2024
     _day = 12
 
-    @answer((1431440, None))
+    @answer((1431440, 869070))
     def solve(self):
         rowgrid = RowGrid([tuple(line.rstrip()) for line in self.input])
         visted = set()
@@ -74,8 +82,21 @@ class Solution(StrSplitSolution):
             visted |= cur_region
 
         part1 = 0
-        for r in all_regions:
-            fence_size = sum(4 - len(list(rowgrid.matching4(ptr))) for ptr in r)
-            part1 += fence_size * len(r)
+        part2 = 0
+        for region in all_regions:
+            fence_size = sum(4 - len(list(rowgrid.matching4(ptr))) for ptr in region)
+            part1 += fence_size * len(region)
 
-        return (part1, None)
+            corners = 0
+            # part 2
+            for pt in region:
+                for lr, ud, diag in pt.nbors():
+                    if lr not in region and ud not in region:
+                        corners += 1
+
+                    if lr in region and ud in region and diag not in region:
+                        corners += 1
+
+            part2 += corners * len(region)
+
+        return (part1, part2)
