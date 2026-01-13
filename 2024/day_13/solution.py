@@ -27,6 +27,9 @@ class Prize:
         m = re.search(r'^Prize:\s+X=(\d+),\s+Y=(\d+)', line)
         return cls(m[1], m[2])
 
+    def make_prize2(self):
+        return attrs.evolve(self, x=self.x + 10000000000000, y=self.y + 10000000000000)
+
 
 @attrs.define
 class Problem:
@@ -65,10 +68,15 @@ class Solution(StrSplitSolution):
             prize = Prize.from_line(strs[2])
             self.problems.append(Problem(buttons, prize))
 
-    @answer((31065, None))
+    @answer((31065, 93866170395343))
     def solve(self):
         part1 = 0
+        part2 = 0
         for p in self.problems:
             part1 += p.solve_part1()
 
-        return (part1, None)
+            p2 = attrs.evolve(p, prize=p.prize.make_prize2())
+
+            part2 += p2.solve_part1()
+
+        return (part1, part2)
