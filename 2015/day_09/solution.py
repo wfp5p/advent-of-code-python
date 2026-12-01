@@ -8,7 +8,7 @@ class Solution(StrSplitSolution):
     _year = 2015
     _day = 9
 
-    @answer((251, None))
+    @answer((251, 898))
     def solve(self):
 
         routes = {}
@@ -24,6 +24,8 @@ class Solution(StrSplitSolution):
             for route in itertools.permutations(routes.keys())
         ]
 
-        part1 = min(distances)
+        distances.sort()
+        part1 = distances[0]
+        part2 = distances[-1]
 
-        return (part1, None)
+        return (part1, part2)
