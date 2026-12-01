@@ -25,29 +25,25 @@ def rectanglePoints(p1, p2):
 class Grid:
     max_x: int = attrs.field(default=1000)
     max_y: int = attrs.field(default=1000)
-    lights: dict[Point, bool] = attrs.field(init=False, factory=dict)
+    lights: list[list[bool]] = attrs.field(init=False)
 
     def __attrs_post_init__(self):
-        self.turnOff(Point(0, 0), Point(self.max_x, self.max_y))
+        self.lights = [[False for _ in range(self.max_x + 1)] for _ in range(self.max_y + 1)]
 
     def turnOff(self, p1, p2):
         for p in rectanglePoints(p1, p2):
-            self.lights[p] = False
+            self.lights[p.y][p.x] = False
 
     def turnOn(self, p1, p2):
         for p in rectanglePoints(p1, p2):
-            self.lights[p] = True
+            self.lights[p.y][p.x] = True
 
     def toggle(self, p1, p2):
         for p in rectanglePoints(p1, p2):
-            self.lights[p] = not self.lights[p]
+            self.lights[p.y][p.x] = not self.lights[p.y][p.x]
 
     def totalOn(self):
-        retval = 0
-        for v in self.lights.values():
-            if v:
-                retval += 1
-        return retval
+        return sum(sum(row) for row in self.lights)
 
 
 class Solution(StrSplitSolution):
