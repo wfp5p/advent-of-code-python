@@ -34,7 +34,7 @@ class Solution(StrSplitSolution):
     _year = 2015
     _day = 7
 
-    @answer((16076, None))
+    @answer((16076, 2797))
     def solve(self):
 
         pattern = re.compile(r'^(?P<operation>.+)\s+->\s+(?P<dest>\S+)$')
@@ -45,4 +45,9 @@ class Solution(StrSplitSolution):
 
         part1 = getValue('a')
 
-        return (part1, None)
+        wires['b'] = [str(part1)]
+        getValue.cache_clear()
+
+        part2 = getValue('a')
+
+        return (part1, part2)
