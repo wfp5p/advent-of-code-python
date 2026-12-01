@@ -1,0 +1,8 @@
+a LSHIFT 2 -> f
+y RSHIFT 2 -> g
+123 -> a
+456 -> y
+a AND y -> d
+a OR y -> e
+NOT a -> h
+NOT y -> i
