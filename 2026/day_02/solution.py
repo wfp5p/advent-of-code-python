@@ -1,5 +1,3 @@
-import itertools
-
 import attrs
 from aoc_base import TextSolution, answer
 from loguru import logger
@@ -15,23 +13,13 @@ def next_longest(c):
 @attrs.define
 class Location:
     total_distance: int = 0
-    mapcycle: list[str] = attrs.field(init=False)
-    current_loc: str = attrs.field(init=False)
-
-    def __attrs_post_init__(self):
-        self.mapcycle = itertools.cycle(list('roygbv'))
-        self.current_loc = next(self.mapcycle)
-
-    def forward(self):
-        self.current_loc = next(self.mapcycle)
-        self.total_distance += 1
+    current_loc: str = 'r'
 
     def moveTo(self, c):
-        steps = 1  # only used for debugging output
-        self.forward()  # always have to move foward once
-        while self.current_loc != c:
-            self.forward()
-            steps += 1
+        x = list('roygbvroygbv')
+        cur_pos = x.index(self.current_loc)
+        self.total_distance += x[cur_pos + 1 :].index(c) + 1
+        self.current_loc = c
 
 
 class Solution(TextSolution):
