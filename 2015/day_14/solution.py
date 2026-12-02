@@ -1,9 +1,9 @@
-from loguru import logger
-
 import re
 
 import attrs
 from aoc_base import StrSplitSolution, answer
+from loguru import logger
+
 
 @attrs.define
 class Reindeer:
@@ -12,6 +12,7 @@ class Reindeer:
     runtime: int = attrs.field(converter=int)
     resttime: int = attrs.field(converter=int)
     distance_traveled: int = 0
+    score: int = 0
     moving: bool = attrs.field(init=False)
     timer: int = attrs.field(init=False)
 
@@ -30,6 +31,7 @@ class Reindeer:
             else:
                 self.timer = self.resttime
 
+
 @attrs.define
 class Fleet:
     seconds: int = 0
@@ -41,6 +43,11 @@ class Fleet:
     def timeTick(self):
         for r in self.rlist:
             r.timeTick()
+        # now add 1 to the score of the leaders
+        lead_score = self.longest_runner()
+        for r in self.rlist:
+            if r.distance_traveled == lead_score:
+                r.score += 1
 
     def runSeconds(self, s):
         for _ in range(s):
@@ -49,17 +56,23 @@ class Fleet:
     def longest_runner(self):
         return max(r.distance_traveled for r in self.rlist)
 
+    def highest_score(self):
+        return max(r.score for r in self.rlist)
+
+
 class Solution(StrSplitSolution):
     _year = 2015
     _day = 14
 
-    @answer((2655, None))
+    @answer((2655, 1059))
     def solve(self):
 
-        regexp = re.compile(r'^(?P<name>\S+) can fly '
-                            r'(?P<speed>\d+)\skm.*\sfor\s'
-                            r'(?P<duration>\d+)\sseconds,.*'
-                            r'\s(?P<rest>\d+)\sseconds.$')
+        regexp = re.compile(
+            r'^(?P<name>\S+) can fly '
+            r'(?P<speed>\d+)\skm.*\sfor\s'
+            r'(?P<duration>\d+)\sseconds,.*'
+            r'\s(?P<rest>\d+)\sseconds.$'
+        )
 
         fleet = Fleet()
 
@@ -69,8 +82,6 @@ class Solution(StrSplitSolution):
 
         fleet.runSeconds(2503)
         for r in fleet.rlist:
-            logger.debug(f'{r.name}: {r.distance_traveled}')
+            logger.debug(f'{r.name}: {r.distance_traveled}km {r.score} ')
 
-        part1 = fleet.longest_runner()
-
-        return (part1, None)
+        return (fleet.longest_runner(), fleet.highest_score())
