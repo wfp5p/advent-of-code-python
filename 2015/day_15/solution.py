@@ -1,11 +1,10 @@
+import itertools
 import math
 import re
 from collections import defaultdict
 
 import attrs
-import itertools
 from aoc_base import StrSplitSolution, answer
-
 from loguru import logger
 
 
@@ -28,6 +27,10 @@ class Pantry:
 
     def addItem(self, x):
         self.items.append(x)
+
+    def calories(self, alist):
+        """just the calories for this recipe"""
+        return sum(self.items[idx].score('calories', tsp) for idx, tsp in enumerate(alist))
 
     def scoreRecipe(self, alist):
         """alist is list of int as teaspons"""
@@ -53,7 +56,7 @@ class Solution(StrSplitSolution):
     _year = 2015
     _day = 15
 
-    @answer((222870, None))
+    @answer((222870, 117936))
     def solve(self):
 
         regexp = re.compile(r'^(\S+):\s(.*)$')
@@ -66,7 +69,12 @@ class Solution(StrSplitSolution):
                 pantry.addItem(Ingredient(iname, x[1], x[3], x[5], x[7], x[9]))
 
         scores = []
-        combos = [c for c in itertools.combinations_with_replacement(range(101), len(pantry.items)) if sum(c) == 100]
+        cal500 = []
+        combos = [
+            c
+            for c in itertools.combinations_with_replacement(range(101), len(pantry.items))
+            if sum(c) == 100
+        ]
 
         logger.debug(f'{len(combos)=}')
 
@@ -74,12 +82,10 @@ class Solution(StrSplitSolution):
         for combo in combos:
             for x in itertools.permutations(combo):
                 if x not in seenSet:
-                    scores.append(pantry.scoreRecipe(x))
+                    rscore = pantry.scoreRecipe(x)
+                    scores.append(rscore)
+                    if pantry.calories(x) == 500:
+                        cal500.append(rscore)
                 seenSet.add(x)
 
-
-        part1 = max(scores)
-
-        logger.debug(f'{part1=}')
-
-        return (part1, None)
+        return (max(scores), max(cal500))
