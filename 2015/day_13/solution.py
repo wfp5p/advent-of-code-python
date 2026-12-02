@@ -30,7 +30,7 @@ class Solution(StrSplitSolution):
     _year = 2015
     _day = 13
 
-    @answer((709, None))
+    @answer((709, 668))
     def solve(self):
 
         regexp = re.compile(r'^(\S+) would (gain|lose) (\d+).*\s(\S+)\.$')
@@ -46,11 +46,18 @@ class Solution(StrSplitSolution):
 
                 scoredict.setdefault(name1, {})[name2] = points
 
-        scores = [
+        part1 = max(
             scoreSeating(scoredict, seats)
             for seats in itertools.permutations(list(scoredict.keys()))
-        ]
+        )
 
-        part1 = max(scores)
+        for p in list(scoredict.keys()):
+            scoredict[p]['ZZZ'] = 0
+            scoredict.setdefault('ZZZ', {})[p] = 0
 
-        return (part1, None)
+        part2 = max(
+            scoreSeating(scoredict, seats)
+            for seats in itertools.permutations(list(scoredict.keys()))
+        )
+
+        return (part1, part2)
