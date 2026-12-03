@@ -5,22 +5,27 @@ from aoc_base import StrSplitSolution, answer
 from loguru import logger
 
 
-@attrs.define(frozen=True)
+@attrs.define(frozen=True, order=True)
 class Point:
-    """point in a grid, x and y must be >= 0"""
-
-    x: int = attrs.field(
-        converter=int, validator=[attrs.validators.instance_of(int), attrs.validators.ge(0)]
-    )
-    y: int = attrs.field(
-        converter=int, validator=[attrs.validators.instance_of(int), attrs.validators.ge(0)]
-    )
+    x: int = attrs.field(converter=int)
+    y: int = attrs.field(converter=int)
 
 
 def squarePoints(p1, p2):
     """given 2 points on a row, return remaining 2 points to make a square"""
     dist = abs(p1.x - p2.x)
     return Point(p1.x, p1.y + dist), Point(p2.x, p2.y + dist)
+
+
+def squarePointsRotated(p1, p2):
+    """given 2 points not on the same row, return remaining 2 points to make a square"""
+    if p1.y == p2.y:
+        raise ValueError('points are on same row')
+
+    rise = p2.y - p1.y
+    run = p2.x - p1.x
+
+    return Point(p1.x - rise, p1.y + run), Point(p2.x - rise, p2.y + run)
 
 
 @attrs.define
@@ -53,7 +58,7 @@ class DictGrid:
 
     def __iter__(self):
         """only walks points that exist, default points are ignored"""
-        yield from self.grid.items()
+        yield from self.grid
 
     def clear(self) -> None:
         self.grid.clear()
@@ -100,7 +105,7 @@ class Solution(StrSplitSolution):
     _year = 2026
     _day = 3
 
-    @answer((390, None))
+    @answer((390, 2408))
     def solve(self):
         grid = DictGrid()
 
@@ -108,14 +113,32 @@ class Solution(StrSplitSolution):
             for x, c in enumerate(line):
                 grid[Point(x, y)] = c
 
-        part1 = 0
+        squares = set()
         for row in reversed(range(grid.min_y, grid.max_y + 1)):
             for p1, p2 in itertools.combinations(grid.get_points_in_row(row), 2):
                 p3, p4 = squarePoints(p1, p2)
                 if p3 in grid and p4 in grid:
-                    logger.debug(f'{p1} {p2} {p3} {p4}')
-                    part1 += 1
+                    logger.debug(f'part1 square {p1} {p2} {p3} {p4}')
+                    squares.add(tuple(sorted((p1, p2, p3, p4))))
+
+        part1 = len(squares)
 
         logger.info(f'part1: {part1}')
 
-        return (part1, None)
+        for p1, p2 in itertools.combinations(grid, 2):
+            if p1.y == p2.y:  # counted in part 1
+                continue
+
+            p3, p4 = squarePointsRotated(p1, p2)
+            sq = tuple(sorted((p1, p2, p3, p4)))
+            if sq in squares:  # already counted
+                continue
+
+            if p3 in grid and p4 in grid:
+                logger.debug(f'part2 square {p1} {p2} {p3} {p4}')
+                squares.add(sq)
+
+        part2 = len(squares)
+        logger.info(f'part2: {part2}')
+
+        return (part1, part2)
