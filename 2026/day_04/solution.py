@@ -27,6 +27,7 @@ class Solution(StrSplitSolution):
         totals = [minRun(line) for line in self.input]
         return sum(totals)
 
-    @answer(None)
+    @answer(1668)
     def part_2(self):
-        pass
+        longline = ''.join(self.input)
+        return minRun(longline)
