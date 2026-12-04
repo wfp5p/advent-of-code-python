@@ -109,14 +109,16 @@ class Solution(StrSplitSolution):
                 except UserWarning:
                     yield 0  # we've always seen 0, so this is a stop
 
+        seenValues = set()
+        interestingValues = set('0')
         seenValues = set('0')
 
-        while True:
-            newValues = set()
-            for v in list(seenValues):
-                newValues.update(runValue(v))
-            if newValues == seenValues:
-                break
-            seenValues = newValues
+        while interestingValues:
+            for v in list(interestingValues):
+                for result in runValue(v):
+                    interestingValues.discard(v)
+                    if result not in seenValues:
+                        interestingValues.add(result)
+                    seenValues.add(result)
 
         return sum(int(x) for x in list(seenValues))
