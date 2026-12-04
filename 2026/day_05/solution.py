@@ -95,7 +95,7 @@ class Solution(StrSplitSolution):
 
         return sum(int(x) for x in list(results))
 
-    @answer(19953)
+    @answer(39567867)
     def part_2(self):
         buttons = set(self.input[0].split())
         mwave = Microwave2()
@@ -111,8 +111,12 @@ class Solution(StrSplitSolution):
 
         seenValues = set('0')
 
-        for _ in range(3):
+        while True:
+            newValues = set()
             for v in list(seenValues):
-                seenValues.update(runValue(v))
+                newValues.update(runValue(v))
+            if newValues == seenValues:
+                break
+            seenValues = newValues
 
         return sum(int(x) for x in list(seenValues))
