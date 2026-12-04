@@ -34,8 +34,6 @@ class Microwave:
                 op = operator.floordiv
             case '*':
                 op = operator.mul
-            case _:
-                raise UserWarning
 
         self.setScreen(op(int(self.screen), int(button[1])))
 
@@ -56,8 +54,6 @@ class Microwave:
                 else:
                     A, B = button.split('->')
                     self.setScreen(self.screen.replace(A, B))
-            case _:  # that ain't right
-                raise UserWarning
 
     def buttonRun(self, buttons):
         self.clearScreen()
@@ -65,12 +61,23 @@ class Microwave:
             self.press(b)
 
 
+def max9999(_i, _a, v):
+    if int(v) > 9999:
+        raise UserWarning
+    return v
+
+
+@attrs.define
+class Microwave2(Microwave):
+    screen: str = attrs.field(default='0', on_setattr=max9999)
+
+
 class Solution(StrSplitSolution):
     _year = 2026
     _day = 5
 
-    @answer((19953, None))
-    def solve(self):
+    @answer(19953)
+    def part_1(self):
         buttons = self.input[0].split()
 
         button_combos = set()
@@ -86,6 +93,26 @@ class Solution(StrSplitSolution):
             mwave.buttonRun(b)
             results.add(mwave.screen)
 
-        part1 = sum(int(x) for x in list(results))
+        return sum(int(x) for x in list(results))
 
-        return (part1, None)
+    @answer(19953)
+    def part_2(self):
+        buttons = set(self.input[0].split())
+        mwave = Microwave2()
+
+        def runValue(v):
+            for b in buttons:
+                mwave.setScreen(v)
+                try:
+                    mwave.press(b)
+                    yield mwave.screen
+                except UserWarning:
+                    yield 0  # we've always seen 0, so this is a stop
+
+        seenValues = set('0')
+
+        for _ in range(3):
+            for v in list(seenValues):
+                seenValues.update(runValue(v))
+
+        return sum(int(x) for x in list(seenValues))
