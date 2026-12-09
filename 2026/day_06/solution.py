@@ -1,75 +1,128 @@
 import copy
 import math
 from collections import defaultdict
-from typing import ClassVar
 
 import attrs
 from aoc_base import StrSplitSolution, answer
 
 
-@attrs.define(frozen=True)
+@attrs.define(frozen=True, order=True)
 class Point:
     x: int = attrs.field(converter=int)
     y: int = attrs.field(converter=int)
 
-    max_x: ClassVar[int] = 0
-    max_y: ClassVar[int] = 0
-
-    @property
-    def valid(self):
-        return 0 <= self.x < self.max_x and 0 <= self.y < self.max_y
-
-    def adj4(self):
-        """return all surrounding points of given point"""
-        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            p2 = Point(self.x + dx, self.y + dy)
-            if p2.valid:
-                yield p2
-
 
 @attrs.define
-class ListGrid:
-    max_x: int
-    max_y: int
-    default_value: str | int | None = attrs.field(kw_only=True, default=None, alias='default')
-    grid: list = attrs.field(init=False)
+class DictGrid:
+    """2d grid using dict storage"""
 
-    def __attrs_post_init__(self):
-        Point.max_x = self.max_x
-        Point.max_y = self.max_y
-        self.grid = [[self.default_value for _ in range(self.max_x)] for _ in range(self.max_y)]
+    default_value: str | int | None = attrs.field(default='.')
+    grid: dict = attrs.field(factory=dict)
 
-    def __getitem__(self, p: Point):
-        if not p.valid:
-            raise IndexError
-        return self.grid[p.y][p.x]
+    def __getitem__(self, point):
+        return self.grid.get(point, self.default_value)
 
-    def __setitem__(self, p: Point, val):
-        if not p.valid:
-            raise IndexError
-        self.grid[p.y][p.x] = val
+    def __setitem__(self, point, x):
+        if not isinstance(point, Point):
+            raise TypeError(f'require Point class, got {point!r}')
 
-    def indexOf(self, val):
-        for y, row in enumerate(self.grid):
-            if val in row:
-                return Point(row.index(val), y)
-        return None
+        if x == self.default_value:
+            self.grid.pop(point, None)
+        else:
+            self.grid[point] = x
+
+    def __delitem__(self, point):
+        self.grid.pop(point, None)
+
+    def __contains__(self, point):
+        return point in self.grid
+
+    def valueInGrid(self, value):
+        """return True if value is in the grid"""
+        return value in self.grid.values()
+
+    def __len__(self):
+        return len(self.grid)
+
+    def __iter__(self):
+        """only walks points that exist, default points are ignored"""
+        yield from self.grid
+
+    def clear(self):
+        self.grid.clear()
+
+    def bounds(self):
+        """Returns (min_x, max_x, min_y, max_y) of set cells"""
+        if not self.grid:
+            return None, None, None, None
+        xs = [p.x for p in self.grid]
+        ys = [p.y for p in self.grid]
+        return min(xs), max(xs), min(ys), max(ys)
+
+    def center(self):
+        xc = (self.min_x + self.max_x) // 2
+        yc = (self.min_y + self.max_y) // 2
+        return Point(xc, yc)
+
+    def mirror(self):
+        ngrid = {}
+        for p, val in self.grid.items():
+            ngrid[Point(self.max_x - p.x, p.y)] = val
+        self.grid = ngrid
+
+    def flip(self):
+        ngrid = {}
+        for p, val in self.grid.items():
+            ngrid[Point(p.x, self.max_x - p.y)] = val
+        self.grid = ngrid
+
+    def rotate(self):
+        ngrid = {}
+        cp = self.center()
+
+        for p, val in self.grid.items():
+            nx = cp.x + (p.y - cp.y)
+            ny = cp.y - (p.x - cp.x)
+            ngrid[Point(nx, ny)] = val
+
+        self.grid = ngrid
+
+    @property
+    def min_x(self):
+        return self.bounds()[0]
+
+    @property
+    def max_x(self):
+        return self.bounds()[1]
+
+    @property
+    def min_y(self):
+        return self.bounds()[2]
+
+    @property
+    def max_y(self):
+        return self.bounds()[3]
+
+    def get_points_in_row(self, y):
+        row = []
+        for x in range(self.min_x, self.max_x + 1):
+            p = Point(x, y)
+            if p in self:
+                row.append(p)
+        return row
 
     def fillGrid(self, adj_list):
+        maxes = math.isqrt(len(adj_list))
         corners = {k for k, v in adj_list.items() if len(v) == 2}
         edges = {k for k, v in adj_list.items() if len(v) <= 3}
 
-        pval = corners.pop()
-        corners.add(pval)
-
         def draw_xline(y):
-
-            for x in range(self.max_x):
+            for x in range(maxes):
                 cp = Point(x, y)
                 clabel = self[cp]
 
                 for next_label in adj_list[clabel]:
-                    if next_label not in edges or self.indexOf(next_label):
+                    if next_label not in edges or self.valueInGrid(next_label):
                         continue
                     if clabel in corners:
                         if y == 0:
@@ -80,12 +133,12 @@ class ListGrid:
                         self[Point(x + 1, y)] = next_label
 
         def draw_sides():
-            for y in range(self.max_y):
-                for x in (0, self.max_y - 1):
+            for y in range(maxes):
+                for x in (0, maxes - 1):
                     cp = Point(x, y)
                     clabel = self[cp]
                     for next_label in adj_list[clabel]:
-                        if next_label not in edges or self.indexOf(next_label):
+                        if next_label not in edges or self.valueInGrid(next_label):
                             continue
                         if clabel in corners:
                             if x == 0:
@@ -95,38 +148,27 @@ class ListGrid:
                         else:
                             self[Point(x, y + 1)] = next_label
 
+        pval = next(iter(corners))
         self[Point(0, 0)] = pval
         self[Point(1, 0)] = adj_list[pval][0]
 
         draw_xline(0)
         draw_sides()
-        draw_xline(self.max_y - 1)
+        draw_xline(maxes - 1)
         # now fill the rest
-        for y in range(self.max_y):
-            for x in range(1, self.max_x):
+        for y in range(maxes):
+            for x in range(1, maxes):
                 cp = Point(x, y)
                 clabel = self[cp]
                 for next_label in adj_list[clabel]:
-                    if self.indexOf(next_label):
+                    if self.valueInGrid(next_label):
                         continue
                     self[Point(x, y + 1)] = next_label
 
-    def rotate(self):
-        r = [list(row) for row in zip(*self.grid[::-1], strict=True)]
-        self.grid = r
-
-    def mirror(self):
-        """mirror left to right"""
-        m = [row[::-1] for row in self.grid]
-        self.grid = m
-
-    def flip(self):
-        """flip top to bottom"""
-        self.grid.reverse()
-
-    def pprint(self):
-        for y in reversed(range(self.max_y)):
-            print(' '.join([str(self[Point(x, y)]) for x in range(self.max_x)]))
+    def PrettyPrint(self):
+        min_x, max_x, min_y, max_y = self.bounds()
+        for y in reversed(range(min_y, max_y + 1)):
+            print(''.join([self[Point(x, y)] for x in range(min_x, max_x + 1)]))
 
 
 @attrs.define
@@ -142,17 +184,12 @@ class Day6:
             self.adj_list[y].add(x)
 
 
-def buildLG(dset):
-    # dist is dict(set) we want dict(tuple)
+def buildDG(dset):
     adj_list = {k: tuple(v) for k, v in dset.items()}
+    dg = DictGrid(default_value=None)
+    dg.fillGrid(adj_list)
 
-    maxes = math.isqrt(len(adj_list))
-    Point.max_x = maxes
-    Point.max_y = maxes
-    lg = ListGrid(maxes, maxes)
-    lg.fillGrid(adj_list)
-
-    return lg
+    return dg
 
 
 def findMiddle(adj_list):
@@ -184,12 +221,17 @@ class Solution(StrSplitSolution):
 
         part1 = findMiddle(copy.deepcopy(day6.adj_list))
 
-        lg = buildLG(day6.adj_list)
-
-        points = ((Point(47, 30), '1'), (Point(29, 59), '2'), (Point(56, 35), '3'))
-
-        print(lg.max_x)
-        print(lg.indexOf('3'))
-        # print(lg[Point(4,13)])
+        dg = buildDG(day6.adj_list)
+        assert dg[dg.center()] == part1
+        dg.PrettyPrint()
+        print('and then rotated:')
+        dg.rotate()
+        dg.PrettyPrint()
+        print('and then mirror:')
+        dg.mirror()
+        dg.PrettyPrint()
+        print('and then flip:')
+        dg.flip()
+        dg.PrettyPrint()
 
         return (part1, None)
