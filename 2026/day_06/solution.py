@@ -41,6 +41,10 @@ class DictGrid:
         """return True if value is in the grid"""
         return value in self.grid.values()
 
+    def findValue(self, value):
+        """return first key with value == value"""
+        return next((k for k, v in self.grid.items() if v == value), None)
+
     def __len__(self):
         return len(self.grid)
 
@@ -64,17 +68,27 @@ class DictGrid:
         yc = (self.min_y + self.max_y) // 2
         return Point(xc, yc)
 
-    def mirror(self):
+    def mirror(self, *, inplace=True):
         ngrid = {}
         for p, val in self.grid.items():
             ngrid[Point(self.max_x - p.x, p.y)] = val
-        self.grid = ngrid
 
-    def flip(self):
+        if not inplace:
+            return attrs.evolve(self, grid=ngrid)
+
+        self.grid = ngrid
+        return None
+
+    def flip(self, *, inplace=True):
         ngrid = {}
         for p, val in self.grid.items():
             ngrid[Point(p.x, self.max_x - p.y)] = val
+
+        if not inplace:
+            return attrs.evolve(self, grid=ngrid)
+
         self.grid = ngrid
+        return None
 
     def rotate(self):
         ngrid = {}
@@ -85,6 +99,11 @@ class DictGrid:
             ny = cp.y - (p.x - cp.x)
             ngrid[Point(nx, ny)] = val
 
+        self.grid = ngrid
+
+    def shift(self, dx, dy):
+        """shift points by dx,dy"""
+        ngrid = {Point(p.x + dx, p.y + dy): v for p, v in self.grid.items()}
         self.grid = ngrid
 
     @property
@@ -165,7 +184,7 @@ class DictGrid:
                         continue
                     self[Point(x, y + 1)] = next_label
 
-    def PrettyPrint(self):
+    def prettyPrint(self):
         min_x, max_x, min_y, max_y = self.bounds()
         for y in reversed(range(min_y, max_y + 1)):
             print(''.join([self[Point(x, y)] for x in range(min_x, max_x + 1)]))
@@ -192,6 +211,41 @@ def buildDG(dset):
     return dg
 
 
+def return_correct_orientation(dg, ref_lights):
+    def is_correct_orientation(dg):
+        """guided by https://notes.hamatti.org/technology/advent-of-code/2026/day-6"""
+
+        lights = [(dg.findValue(light_id), light_id) for light_id in ref_lights]
+
+        sorted_by_x = [val for _, val in sorted(lights, key=lambda x: x[0].x)]
+        sorted_by_y = [val for _, val in sorted(lights, key=lambda x: x[0].y)]
+
+        correct_x_order = [
+            light_id for light_id, _ in sorted(ref_lights.items(), key=lambda item: item[1].x)
+        ]
+        correct_y_order = [
+            light_id for light_id, _ in sorted(ref_lights.items(), key=lambda item: item[1].y)
+        ]
+
+        return sorted_by_x == correct_x_order and sorted_by_y == correct_y_order
+
+    for _ in range(4):
+        if is_correct_orientation(dg):
+            return dg
+
+        ndg = dg.mirror(inplace=False)
+        if is_correct_orientation(ndg):
+            return ndg
+
+        ndg = dg.flip(inplace=False)
+        if is_correct_orientation(ndg):
+            return ndg
+
+        dg.rotate()
+
+    return None
+
+
 def findMiddle(adj_list):
     """keep removing the outside edges until only one value is left"""
     if len(adj_list) == 1:
@@ -212,7 +266,7 @@ class Solution(StrSplitSolution):
     _year = 2026
     _day = 6
 
-    @answer(('1252', None))
+    @answer(('1252', Point(42, 40)))
     def solve(self):
         day6 = Day6()
 
@@ -223,15 +277,20 @@ class Solution(StrSplitSolution):
 
         dg = buildDG(day6.adj_list)
         assert dg[dg.center()] == part1
-        dg.PrettyPrint()
-        print('and then rotated:')
-        dg.rotate()
-        dg.PrettyPrint()
-        print('and then mirror:')
-        dg.mirror()
-        dg.PrettyPrint()
-        print('and then flip:')
-        dg.flip()
-        dg.PrettyPrint()
 
-        return (part1, None)
+        reference_lights = {'1': Point(47, 30), '2': Point(29, 59), '3': Point(56, 35)}
+
+        if (ndg := return_correct_orientation(dg, reference_lights)) is None:
+            raise ValueError
+
+        dg = ndg
+
+        curP1 = dg.findValue('1')
+        newP1 = reference_lights['1']
+
+        dx = abs(curP1.x - newP1.x)
+        dy = abs(curP1.y - newP1.y)
+        dg.shift(dx, dy)
+        part2 = dg.findValue('2026')
+
+        return (part1, part2)
