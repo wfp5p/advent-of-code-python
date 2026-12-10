@@ -22,7 +22,7 @@ class Sue:
         name = line[4:idx]
         vals = {
             k.strip(): int(v.strip())
-            for item in line[idx + 1 : :].split(',')
+            for item in line[idx + 1 :].split(',')
             for k, v in [item.split(':')]
         }
         vals['name'] = name
@@ -38,6 +38,23 @@ class Sue:
                 return False
         return True
 
+    def part2test(self, adict):
+        for field_name, val in adict.items():
+            myval = getattr(self, field_name)
+            if myval is None:
+                continue
+            match field_name:
+                case 'cats' | 'trees':
+                    if val >= myval:
+                        return False
+                case 'pomeranians' | 'goldfish':
+                    if val <= myval:
+                        return False
+                case _:
+                    if val != myval:
+                        return False
+        return True
+
 
 class Solution(StrSplitSolution):
     _year = 2015
@@ -49,7 +66,7 @@ class Solution(StrSplitSolution):
         self.sueinput = self.input[0].split('\n')
         self.tickerinput = self.input[1].split('\n')
 
-    @answer(('373', None))
+    @answer(('373', '260'))
     def solve(self):
         sues = [Sue.fromLine(line) for line in self.sueinput]
 
@@ -63,4 +80,8 @@ class Solution(StrSplitSolution):
         assert len(goodsues) == 1
         part1 = goodsues[0].name
 
-        return (part1, None)
+        goodsues = [sue for sue in sues if sue.part2test(ticker)]
+        assert len(goodsues) == 1
+        part2 = goodsues[0].name
+
+        return (part1, part2)
