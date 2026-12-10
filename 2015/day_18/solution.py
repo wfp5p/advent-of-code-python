@@ -66,6 +66,16 @@ class ListGrid:
             for x in range(self.max_x):
                 yield Point(x, y)
 
+    def stuck_lights(self):
+        """used for part 2"""
+        for p in (
+            Point(0, 0),
+            Point(0, self.max_y - 1),
+            Point(self.max_x - 1, 0),
+            Point(self.max_x - 1, self.max_y - 1),
+        ):
+            self[p] = 1
+
     def total_lights_on(self):
         return sum(map(sum, self.grid))
 
@@ -80,9 +90,10 @@ class ListGrid:
             print(line.translate(tt))
 
 
-def runStep(lg):
+def runStep(lg, part2=False):  # noqa: FBT002
     """run a step and return a new lg"""
     newlg = lg.clone()
+
     for p in newlg.iterAllPoints():
         pval = lg[p]
         adj_sum = lg.sumAround(p)
@@ -95,6 +106,9 @@ def runStep(lg):
 
         newlg[p] = pval
 
+    if part2:
+        newlg.stuck_lights()
+
     return newlg
 
 
@@ -102,7 +116,7 @@ class Solution(StrSplitSolution):
     _year = 2015
     _day = 18
 
-    @answer((814, None))
+    @answer((814, 924))
     def solve(self):
         lg = ListGrid(len(self.input[0]), len(self.input), default=0)
         for y, line in enumerate(reversed(self.input)):
@@ -110,14 +124,21 @@ class Solution(StrSplitSolution):
                 if val == '#':
                     lg[Point(x, y)] = 1
 
-        if self.use_test_data:
-            steps = 6
-        else:
-            steps = 100
+        lg2 = copy.deepcopy(lg)  # init state copy for part 2
+
+        steps = 100
 
         for _ in range(steps):
             lg = runStep(lg)
 
         part1 = lg.total_lights_on()
 
-        return (part1, None)
+        lg = lg2
+        lg.stuck_lights()
+
+        for _ in range(steps):
+            lg = runStep(lg, part2=True)
+
+        part2 = lg.total_lights_on()
+
+        return (part1, part2)
