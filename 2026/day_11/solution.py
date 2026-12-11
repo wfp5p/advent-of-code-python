@@ -1,7 +1,7 @@
 import operator
-import re
 
 import attrs
+import pyparsing as pp
 from aoc_base import StrSplitSolution, answer
 
 
@@ -9,25 +9,37 @@ from aoc_base import StrSplitSolution, answer
 class Computer:
     acc: int = 2026
 
-    def processDict(self, cmd: dict):
-        if cmd['comp']:
-            if cmd['comp'] == '<':
-                comp = operator.lt
-            else:
-                comp = operator.gt
+    def processLine(self, cmd):
+        def compare_op(cstr):
+            if cstr == '<':
+                return operator.lt
+            if cstr == '>':
+                return operator.gt
 
-            if not comp(self.acc, int(cmd['compval'])):
-                return
+            return None
 
-        if cmd['op'] == '+':
-            op = operator.add
-        else:
-            op = operator.sub
+        if (comp := compare_op(cmd.comp_op)) is not None and not comp(self.acc, int(cmd.comp_val)):
+            return
 
-        x = self.acc if cmd['x1'] == 'acc' else int(cmd['x1'])
-        y = self.acc if cmd['x2'] == 'acc' else int(cmd['x2'])
+        op = operator.add if cmd.math_op == '+' else operator.sub
+
+        x = self.acc if cmd.x == 'acc' else int(cmd.x)
+        y = self.acc if cmd.y == 'acc' else int(cmd.y)
 
         self.acc = op(x, y)
+
+
+def makeParser():
+    value = pp.Literal('acc') | pp.pyparsing_common.signed_integer
+    x = value('x')
+    y = value('y')
+    math_op = pp.one_of('+ -')('math_op')
+
+    if_statement = pp.Opt(
+        'if acc' + pp.one_of('< >')('comp_op') + pp.pyparsing_common.signed_integer('comp_val')
+    )
+
+    return 'acc =' + x + math_op + y + if_statement
 
 
 class Solution(StrSplitSolution):
@@ -36,14 +48,10 @@ class Solution(StrSplitSolution):
 
     @answer(49492139)
     def part_1(self):
-        regexp = re.compile(
-            r'^acc = (?P<x1>acc|-?(\d+)) (?P<op>[+-]) (?P<x2>acc|-?(\d+))'
-            r'( if acc (?P<comp>[<>]) (?P<compval>-?(\d+)))?'
-        )
+        parser = makeParser()
         location = Computer()
         for line in self.input:
-            if m := regexp.search(line):
-                location.processDict(m.groupdict())
+            location.processLine(parser.parse_string(line))
 
         return location.acc
 
