@@ -84,9 +84,10 @@ class Solution(StrSplitSolution):
         for idx, sname in enumerate(('hp', 'damage', 'armor')):
             setattr(self.boss, sname, stats[idx].split(':')[1])
 
-    @answer((111, None))
+    @answer((111, 188))
     def solve(self):
         winCosts = []
+        loseCosts = []
         for p in itertools.product(
             self.itemstore.weapons,
             self.itemstore.armors,
@@ -97,9 +98,14 @@ class Solution(StrSplitSolution):
 
             self.player.damage = sum(x.damage for x in items)
             self.player.armor = sum(x.armor for x in items)
+            cost = sum(x.cost for x in items)
+
             if p1_wins(self.player, self.boss):
-                winCosts.append(sum(x.cost for x in items))
+                winCosts.append(cost)
+            else:
+                loseCosts.append(cost)
 
         part1 = min(winCosts)
+        part2 = max(loseCosts)
 
-        return (part1, None)
+        return (part1, part2)
