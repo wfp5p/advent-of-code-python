@@ -91,12 +91,15 @@ class Solution(StrSplitSolution):
             Spell('Recharge', 229, recharge=5),
         )
 
-    @answer(1824)
-    def part_1(self):
+    def solveit(self):
         states = [self.startState]
 
         while states:
             cstate = heapq.heappop(states)
+
+            cstate.player_hp -= self.prehit
+            if cstate.player_hp <= 0:
+                continue
 
             # effects
             cstate.turn_start()
@@ -121,6 +124,12 @@ class Solution(StrSplitSolution):
 
         return None
 
-    @answer(None)
+    @answer(1824)
+    def part_1(self):
+        self.prehit = 0
+        return self.solveit()
+
+    @answer(1937)
     def part_2(self):
-        pass
+        self.prehit = 1
+        return self.solveit()
