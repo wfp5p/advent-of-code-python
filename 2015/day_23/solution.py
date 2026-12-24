@@ -5,8 +5,7 @@ class Solution(StrSplitSolution):
     _year = 2015
     _day = 23
 
-    def run_program(self):
-        regs = {'a': 0, 'b': 0}
+    def run_program(self, regs):
         lino = 0
 
         while -1 < lino < len(self.input):
@@ -33,10 +32,12 @@ class Solution(StrSplitSolution):
 
     @answer(307)
     def part_1(self):
-        results = self.run_program()
+        results = self.run_program({'a': 0, 'b': 0})
 
         return results['b']
 
-    @answer(None)
+    @answer(160)
     def part_2(self):
-        pass
+        results = self.run_program({'a': 1, 'b': 0})
+
+        return results['b']
