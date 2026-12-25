@@ -10,11 +10,11 @@ def get_candidates(alist, bucket_wt, bucket_size):
             yield p
 
 
-def split_list(nums):
+def split_list(nums, buckets):
     assert len(nums) == len(set(nums))
 
     total_wt = sum(nums)
-    bucket_wt = total_wt // 3
+    bucket_wt = total_wt // buckets
 
     for x in range(1, 10):
         candidates = list(get_candidates(nums, bucket_wt, x))
@@ -30,11 +30,14 @@ class Solution(IntSplitSolution):
 
     @answer(10439961859)
     def part_1(self):
-        small_parts = split_list(self.input)
+        small_parts = split_list(self.input, 3)
         QEs = [math.prod(x) for x in small_parts]
 
         return min(QEs)
 
-    @answer(None)
+    @answer(72050269)
     def part_2(self):
-        pass
+        small_parts = split_list(self.input, 4)
+        QEs = [math.prod(x) for x in small_parts]
+
+        return min(QEs)
